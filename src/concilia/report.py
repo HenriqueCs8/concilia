@@ -1,4 +1,4 @@
-"""Monta o relatório em Excel a partir do resultado da conciliação."""
+"""Monta o relatório em Excel."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ _HEAD_FONT = Font(bold=True, color="FFFFFF")
 _TITLE_FONT = Font(bold=True, size=14)
 _THIN = Side(style="thin", color="D0D0D0")
 
-# (coluna no DataFrame, cabeçalho, tipo)
+# (coluna, título no Excel, tipo)
 _PAIR_COLUMNS = [
     ("bank_date", "Data banco", "date"),
     ("bank_description", "Descrição banco", "text"),
@@ -89,7 +89,7 @@ def report_bytes(
     ledger_name: str = "",
     skipped: list[str] | None = None,
 ) -> bytes:
-    """O mesmo relatório, em memória (para a API devolver sem gravar em disco)."""
+    """O mesmo relatório em memória, para a API devolver sem gravar em disco."""
     buffer = BytesIO()
     _build(result, bank_name, ledger_name, skipped).save(buffer)
     return buffer.getvalue()

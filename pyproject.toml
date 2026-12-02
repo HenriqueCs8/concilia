@@ -17,7 +17,7 @@ dependencies = [
     "fastapi>=0.115",
     "python-multipart>=0.0.18",
     "uvicorn[standard]>=0.30",
-    "tzdata>=2024.1",  # o Windows não traz a base de fusos que o zoneinfo usa
+    "tzdata>=2024.1",  # o Windows não vem com a base de fusos horários
 ]
 
 [project.urls]
@@ -43,5 +43,5 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
-# o Typer declara argumentos assim, por design
+# o Typer usa chamadas como valor padrão de propósito
 ignore = ["B008"]

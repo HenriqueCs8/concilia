@@ -1,8 +1,8 @@
 """Uma rodada da rotina automática.
 
-Pega o arquivo mais recente de cada pasta de entrada, concilia, salva o
-relatório e, se configurado, manda por e-mail. Quando os arquivos são os
-mesmos da rodada anterior, não faz nada, para não repetir relatório nem e-mail.
+Pega o arquivo mais novo de cada pasta de entrada, concilia, salva o relatório
+e, se o e-mail estiver ligado, manda. Se os arquivos não mudaram desde a última
+rodada, não faz nada.
 """
 
 from __future__ import annotations
@@ -36,12 +36,12 @@ class JobOutcome:
 
     @property
     def exit_code(self) -> int:
-        """Código de saída do `concilia job run`: 0 deu certo, 1 erro, 3 só o e-mail falhou."""
+        """Código de saída do `job run`: 0 deu certo, 1 erro, 3 só o e-mail falhou."""
         return {"ok": 0, "sem novidade": 0, "erro no e-mail": 3}.get(self.status, 1)
 
 
 def setup_logging(log_file: Path | None, verbose: bool = False) -> None:
-    """Log no terminal e, se houver arquivo, num log que gira a cada 1 MB (guarda 5)."""
+    """Log no terminal e em arquivo. O arquivo troca a cada 1 MB e guarda os 5 últimos."""
     root = logging.getLogger("concilia")
     root.setLevel(logging.DEBUG if verbose else logging.INFO)
     for handler in list(root.handlers):
@@ -60,7 +60,7 @@ def setup_logging(log_file: Path | None, verbose: bool = False) -> None:
 
 
 def latest_file(folder: Path, allowed: set[str]) -> Path | None:
-    """Arquivo modificado por último na pasta, ignorando os temporários do Excel e os ocultos."""
+    """Arquivo mais recente da pasta, sem contar os temporários do Excel (~$) e os ocultos."""
     if not folder.is_dir():
         return None
     candidates = [
@@ -71,7 +71,7 @@ def latest_file(folder: Path, allowed: set[str]) -> Path | None:
 
 
 def run_job(config: JobConfig, force: bool = False, now: datetime | None = None) -> JobOutcome:
-    """Executa uma rodada. Nunca levanta exceção: o resultado diz o que aconteceu."""
+    """Faz uma rodada. Não levanta exceção: o status diz o que aconteceu."""
     started = clock.perf_counter()
     try:
         statement = latest_file(config.statement_dir, SUPPORTED_STATEMENT)
@@ -106,7 +106,7 @@ def run_job(config: JobConfig, force: bool = False, now: datetime | None = None)
     except ValueError as exc:
         log.error("não consegui ler %s", exc)
         return JobOutcome("erro", message=f"Não consegui ler {exc}")
-    except Exception as exc:  # a rotina não pode morrer por causa de uma rodada
+    except Exception as exc:  # um erro numa rodada não pode derrubar o agendador
         log.exception("erro inesperado na conciliação")
         return JobOutcome("erro", message=f"erro inesperado: {exc}")
 
@@ -122,7 +122,7 @@ def run_job(config: JobConfig, force: bool = False, now: datetime | None = None)
             outcome.status, outcome.message = "erro no e-mail", f"relatório salvo, mas o e-mail falhou: {exc}"
     elif email.enabled:
         log.info("nada pendente, e-mail não enviado (so_com_pendencias = true)")
-    # se o e-mail falhou, a próxima rodada tenta de novo mesmo sem arquivo novo
+    # se o e-mail falhou, a próxima rodada tenta de novo
     _save_state(state_path, fingerprint, statement, ledger, report, email_pending=outcome.status == "erro no e-mail")
     return outcome
 

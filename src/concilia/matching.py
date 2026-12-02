@@ -1,8 +1,8 @@
-"""Regras que casam movimentos do banco com lançamentos da empresa.
+"""Regras que casam o extrato do banco com a planilha da empresa.
 
-A ordem importa. Primeiro saem os estornos do banco, depois os casamentos
-exatos, os com alguns dias de diferença e, por último, os parecidos com valor
-diferente, que viram divergência. O que sobra fica pendente de um dos lados.
+A ordem importa: primeiro saem os estornos do banco, depois valor e data
+iguais, depois o mesmo valor com poucos dias de diferença e, por último,
+descrição parecida com valor diferente (divergência). O resto fica pendente.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ RULE_EXACT = "Valor e data iguais"
 RULE_DAYS = "Mesmo valor, data próxima"
 RULE_DIVERGENT = "Descrição parecida, valor diferente"
 
-# palavras que todo banco repete e não ajudam a dizer se é o mesmo movimento
+# palavras que todo banco repete e não ajudam a comparar descrições
 _STOPWORDS = frozenset({
     "PIX", "TED", "DOC", "TEF", "TRANSF", "TRANSFERENCIA", "ENVIADO", "ENVIADA", "RECEBIDO",
     "RECEBIDA", "PAGTO", "PAGAMENTO", "PAG", "PGTO", "BOLETO", "TIT", "TITULO", "COMPRA",
@@ -37,16 +37,16 @@ class Settings:
     """Parâmetros da conciliação."""
 
     day_tolerance: int = 3        # dias de diferença aceitos entre banco e empresa
-    min_similarity: float = 0.5   # 0 a 1; abaixo disso a descrição não conta como parecida
-    max_divergence: float = 0.2   # diferença máxima de valor, em fração, para chamar de divergência
+    min_similarity: float = 0.5   # de 0 a 1; abaixo disso não conta como parecida
+    max_divergence: float = 0.2   # diferença máxima de valor (0.2 = 20%) para virar divergência
     reversal_window: int = 10     # dias entre o débito e o estorno
 
 
 @dataclass
 class Result:
-    """Saída da conciliação, já separada por situação."""
+    """Resultado da conciliação, separado por situação."""
 
-    matched: pd.DataFrame       # pares conciliados (inclui a regra usada)
+    matched: pd.DataFrame       # pares conciliados, com a regra usada
     divergent: pd.DataFrame     # pares parecidos com valor diferente
     only_bank: pd.DataFrame     # está no extrato e não na planilha
     only_ledger: pd.DataFrame   # está na planilha e não no extrato
@@ -77,7 +77,7 @@ def _similarity_of(ta: frozenset[str], tb: frozenset[str]) -> float:
 
 
 class _Side:
-    """Um lado da conciliação em listas simples, que são bem mais rápidas que `.at` num laço."""
+    """Um lado da conciliação em listas. Num laço, é bem mais rápido que ler o DataFrame."""
 
     def __init__(self, df: pd.DataFrame) -> None:
         self.df = df.reset_index(drop=True)
@@ -132,10 +132,10 @@ def reconcile(bank: pd.DataFrame, ledger: pd.DataFrame, settings: Settings | Non
 
 
 def _pair_reversals(b: _Side, settings: Settings) -> list[tuple[int, int]]:
-    """Tira do extrato o débito e o estorno que se anulam.
+    """Separa o débito e o estorno que se anulam no extrato.
 
-    Só conta como estorno quando a descrição diz isso, para não confundir com
-    uma entrada e uma saída legítimas do mesmo valor.
+    Só conta como estorno quando a descrição diz isso. Assim uma entrada e uma
+    saída normais de mesmo valor não se juntam por engano.
     """
     pairs: list[tuple[int, int]] = []
     flagged = sorted(
@@ -159,7 +159,7 @@ def _pair_reversals(b: _Side, settings: Settings) -> list[tuple[int, int]]:
 
 
 def _candidates(b: _Side, e: _Side, same_amount: bool, max_days: int, settings: Settings):
-    """Lista os pares possíveis com uma nota para ordenar (menor é melhor)."""
+    """Pares possíveis, cada um com uma nota. Quanto menor a nota, melhor o par."""
     found = []
     for ei in e.left:
         amount = e.amounts[ei]
@@ -189,7 +189,7 @@ def _candidates(b: _Side, e: _Side, same_amount: bool, max_days: int, settings: 
 
 
 def _assign(candidates):
-    """Escolhe os melhores pares sem repetir ninguém (guloso pela nota)."""
+    """Fica com os melhores pares, sem usar o mesmo movimento duas vezes."""
     used_b, used_e, chosen = set(), set(), []
     for _, bi, ei in sorted(candidates):
         if bi in used_b or ei in used_e:
@@ -215,7 +215,7 @@ def _reversal_notes(b: _Side, e: _Side, reversal_pairs, settings: Settings) -> d
 
 
 def _duplicate_notes(side: _Side) -> dict[int, str]:
-    """Pendente com mesmo dia, valor e descrição de outro movimento do mesmo arquivo."""
+    """Marca o pendente que repete dia, valor e descrição de outro movimento do mesmo arquivo."""
     notes: dict[int, str] = {}
     for i in side.left:
         for j in side.by_amount[side.amounts[i]]:

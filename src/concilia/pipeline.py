@@ -1,6 +1,6 @@
-"""O caminho completo: ler os dois arquivos, conciliar e preparar a saída.
+"""Lê os dois arquivos, concilia e prepara a saída.
 
-A linha de comando e a API passam por aqui, para as duas darem sempre o mesmo resultado.
+A linha de comando e a API passam por aqui, então as duas dão o mesmo resultado.
 """
 
 from __future__ import annotations
@@ -42,10 +42,10 @@ def reconcile_files(
     statement_name: str | None = None,
     ledger_name: str | None = None,
 ) -> Run:
-    """Lê os dois arquivos e concilia. Erros de leitura sobem como ValueError.
+    """Lê os dois arquivos e concilia. Erro de leitura sobe como ValueError.
 
-    `statement_name` e `ledger_name` servem para mostrar o nome original
-    quando o arquivo foi salvo com outro nome (caso da API).
+    `statement_name` e `ledger_name` são os nomes originais, para quando o
+    arquivo foi salvo com outro nome (caso da API).
     """
     statement, ledger = Path(statement), Path(ledger)
     statement_name = statement_name or statement.name
@@ -75,7 +75,7 @@ def _read(path: Path, prefix: str, label: str):
 
 
 def to_dict(run: Run) -> dict[str, Any]:
-    """Resultado em formato JSON: datas em ISO e valores em centavos."""
+    """Resultado pronto para JSON: datas em ISO e valores em centavos."""
     r = run.result
     return {
         "statement": {"name": run.statement_name, "count": run.bank_count},
@@ -105,7 +105,7 @@ def _records(df: pd.DataFrame) -> list[dict[str, Any]]:
         for key, value in record.items():
             if isinstance(value, date):
                 value = value.isoformat()
-            elif hasattr(value, "item"):  # tipos do numpy viram int/float comuns
+            elif hasattr(value, "item"):  # números do numpy viram int e float comuns
                 value = value.item()
             clean[key] = value
         out.append(clean)

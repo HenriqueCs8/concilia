@@ -1,9 +1,9 @@
 """Gera arquivos de exemplo com dados fictícios.
 
-Os mesmos movimentos saem como extrato em OFX e em CSV, e a planilha da empresa
-sai em Excel. Além dos casos comuns, entram de propósito os que dão trabalho
-numa conciliação manual: atraso de compensação, centavos de diferença, juros,
-tarifa que só aparece no banco, pagamento agendado que não saiu e estorno.
+O mesmo extrato sai em OFX e em CSV, e a planilha da empresa sai em Excel.
+Entram também os casos que dão trabalho na conciliação manual: atraso de
+compensação, centavos de diferença, multa, tarifa só no banco, pagamento
+agendado que não saiu e estorno.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ def _d(day: int) -> date:
     return date(2026, 10, day)
 
 
-# casos fixos: (banco, empresa); None quando só existe de um lado
+# casos fixos (banco, empresa); None quando só existe de um lado
 _CASES: list[tuple[Entry | None, Entry | None]] = [
     # iguais
     (Entry(_d(1), "PIX RECEBIDO MERCADO BOA VISTA", 235000),
@@ -53,7 +53,7 @@ _CASES: list[tuple[Entry | None, Entry | None]] = [
     (None, Entry(_d(30), "Contabilidade Silva, honorários", -85000)),
 ]
 
-# pago e estornado pelo banco; na planilha a compra continua como paga
+# pago e estornado pelo banco; na planilha a compra segue como paga
 _REVERSAL_BANK = [
     Entry(_d(14), "PIX ENVIADO JOAO MATERIAIS", -78000),
     Entry(_d(15), "ESTORNO PIX JOAO MATERIAIS", 78000),
@@ -134,12 +134,12 @@ def _write_ofx(path: Path, bank: list[Entry]) -> Path:
             "</STMTTRN>",
         ]
     lines += ["</BANKTRANLIST>", "</STMTRS>", "</STMTTRNRS>", "</BANKMSGSRSV1>", "</OFX>", ""]
-    path.write_text("\r\n".join(lines), encoding="cp1252", newline="")  # sem converter de novo no Windows
+    path.write_text("\r\n".join(lines), encoding="cp1252", newline="")  # newline="": no Windows não vira \r\r\n
     return path
 
 
 def _brl_plain(cents: int) -> str:
-    """1234,56 no formato que os bancos exportam (sem R$)."""
+    """Valor como os bancos exportam: 1.234,56, sem R$."""
     return format_brl(cents).replace("R$ ", "").replace("R$", "")
 
 

@@ -21,7 +21,7 @@ XLSX = ("application", "vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
 class EmailError(RuntimeError):
-    """Falha no envio, com mensagem que dá para colocar no log."""
+    """Falha no envio do e-mail."""
 
 
 def build_message(config: EmailConfig, run: Run, report: Path) -> EmailMessage:

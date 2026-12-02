@@ -1,6 +1,6 @@
-"""Leitura de extratos e lançamentos em CSV, Excel e OFX.
+"""Leitura de extratos e planilhas em CSV, Excel e OFX.
 
-Tudo vira o mesmo formato: uma linha por movimento, com data, descrição,
+Tudo sai no mesmo formato: uma linha por movimento, com data, descrição,
 valor em centavos (positivo entra, negativo sai) e a linha de origem.
 """
 
@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 
 COLUMNS = ["id", "date", "description", "amount", "line"]
 
-# nomes de coluna que os bancos e planilhas costumam usar, já normalizados
+# nomes de coluna comuns em bancos e planilhas, já sem acento e em maiúsculas
 _ALIASES = {
     "date": {"DATA", "DATE", "DT", "DATA LANCAMENTO", "DATA MOVIMENTO", "DATA DO LANCAMENTO",
              "DATA MOV", "DATA PAGAMENTO", "VENCIMENTO PAGO"},
@@ -69,7 +69,6 @@ def read_transactions(path: str | Path, prefix: str) -> ReadResult:
     return ReadResult(df[COLUMNS], skipped)
 
 
-# --- CSV e Excel -----------------------------------------------------------
 
 def _read_csv_raw(path: Path) -> pd.DataFrame:
     raw = path.read_bytes()
@@ -95,7 +94,7 @@ def _read_excel_raw(path: Path) -> pd.DataFrame:
 
 
 def _find_header(table: pd.DataFrame) -> tuple[int, dict[str, int]]:
-    """Procura, nas primeiras linhas, a que tem data e valor (ou entrada/saída)."""
+    """Procura nas primeiras linhas a que tem data e valor (ou entrada e saída)."""
     for row in range(min(len(table), 15)):
         mapping: dict[str, int] = {}
         for col, cell in enumerate(table.iloc[row].tolist()):
@@ -160,7 +159,6 @@ def _optional_amount(record: list, col: int | None) -> int:
     return parse_amount(cell)
 
 
-# --- OFX -------------------------------------------------------------------
 
 _TRN = re.compile(r"<STMTTRN>(.*?)(?:</STMTTRN>|(?=<STMTTRN>)|(?=</BANKTRANLIST>))", re.S | re.I)
 
@@ -171,7 +169,7 @@ def _ofx_field(block: str, tag: str) -> str | None:
 
 
 def _read_ofx(path: Path) -> tuple[list[tuple], list[str]]:
-    """Lê OFX 1.x (SGML, sem tags de fechamento) e 2.x (XML)."""
+    """Lê OFX 1.x (SGML, sem tag de fechamento) e 2.x (XML)."""
     raw = path.read_bytes()
     try:
         text = raw.decode("utf-8")
@@ -184,7 +182,7 @@ def _read_ofx(path: Path) -> tuple[list[tuple], list[str]]:
         description = _ofx_field(block, "MEMO") or _ofx_field(block, "NAME") or ""
         try:
             when = parse_date(_ofx_field(block, "DTPOSTED"))
-            # no OFX o ponto é sempre o separador decimal
+            # no OFX o separador decimal é sempre o ponto
             amount = parse_amount((_ofx_field(block, "TRNAMT") or "").replace(",", "."))
         except ValueError as exc:
             skipped.append(f"movimento {n} ignorado ({exc})")

@@ -45,7 +45,6 @@ so_com_pendencias = {"true" if only_pending else "false"}
 """
 
 
-# --- configuração -------------------------------------------------------------
 
 def test_example_config_is_valid(tmp_path):
     path = tmp_path / "c.toml"
@@ -63,18 +62,25 @@ def test_example_config_is_valid(tmp_path):
     (('fuso = "America/Sao_Paulo"', 'fuso = "Marte/Olympus"'), "fuso desconhecido"),
     (("tolerancia_dias = 3", "tolerancia_dias = 40"), "tolerancia_dias"),
     (("ativo = false", 'ativo = true\nsenha = "123"'), "tire a senha"),
-    (("ativo = false", "ativo = true"), None),  # e-mail ligado com o exemplo: válido
-    (('destinatarios = ["contabilidade@exemplo.com.br"]', 'destinatarios = ["sem-arroba"]'), None),
 ])
 def test_config_validation(tmp_path, change, message):
-    text = EXAMPLE.replace(*change)
     path = tmp_path / "c.toml"
-    path.write_text(text, encoding="utf-8")
-    if message is None:
-        load_config(path)  # e-mail desligado ignora endereço inválido
-        return
+    path.write_text(EXAMPLE.replace(*change), encoding="utf-8")
     with pytest.raises(ConfigError, match=message):
         load_config(path)
+
+
+def test_email_on_with_example_values(tmp_path):
+    path = tmp_path / "c.toml"
+    path.write_text(EXAMPLE.replace("ativo = false", "ativo = true"), encoding="utf-8")
+    assert load_config(path).email.enabled
+
+
+def test_email_off_ignores_email_fields(tmp_path):
+    path = tmp_path / "c.toml"
+    path.write_text(EXAMPLE.replace('destinatarios = ["contabilidade@exemplo.com.br"]',
+                                    'destinatarios = ["sem-arroba"]'), encoding="utf-8")
+    assert not load_config(path).email.enabled
 
 
 def test_invalid_address_when_email_on(tmp_path):
@@ -95,7 +101,6 @@ def test_missing_and_broken_files(tmp_path):
         load_config(bad)
 
 
-# --- escolha de arquivos ------------------------------------------------------
 
 def test_latest_file_ignores_excel_lock_and_hidden(tmp_path):
     old = tmp_path / "jan.xlsx"
@@ -110,7 +115,6 @@ def test_latest_file_ignores_excel_lock_and_hidden(tmp_path):
     assert latest_file(tmp_path / "nada", {".xlsx"}) is None
 
 
-# --- rodada -------------------------------------------------------------------
 
 def test_run_then_nothing_new_then_force(tmp_path, sample_files):
     cfg = load_config(_setup(tmp_path, sample_files))
@@ -147,7 +151,6 @@ def test_unreadable_input_is_logged_not_raised(tmp_path, sample_files):
     assert outcome.status == "erro" and "corrompido" in outcome.message
 
 
-# --- e-mail -------------------------------------------------------------------
 
 def test_email_is_sent_with_attachment(tmp_path, sample_files):
     smtp = FakeSMTP()
@@ -206,15 +209,15 @@ def test_no_email_when_nothing_pending(tmp_path, sample_files):
     smtp = FakeSMTP()
     try:
         path = _setup(tmp_path, sample_files, _email_block(smtp.port))
-        shutil.copy(sample_files["xlsx"], tmp_path / "entrada/extrato/extrato.ofx")  # planilha contra ela mesma
-        (tmp_path / "entrada/extrato/extrato.ofx").rename(tmp_path / "entrada/extrato/igual.xlsx")
+        # a planilha contra ela mesma: tudo concilia
+        (tmp_path / "entrada/extrato/extrato.ofx").unlink()
+        shutil.copy(sample_files["xlsx"], tmp_path / "entrada/extrato/igual.xlsx")
         outcome = run_job(load_config(path))
     finally:
         smtp.close()
     assert outcome.status == "ok" and smtp.messages == []
 
 
-# --- agendador ----------------------------------------------------------------
 
 def test_next_run_same_day_next_slot_and_weekend():
     times = (dtime(8, 0), dtime(17, 30))
@@ -251,7 +254,6 @@ def test_scheduler_loop_with_fake_clock(tmp_path, sample_files):
     assert max(slept) <= 60
 
 
-# --- comandos -----------------------------------------------------------------
 
 def test_cli_job_flow(tmp_path, sample_files):
     path = tmp_path / "rotina" / "concilia.toml"

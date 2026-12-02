@@ -13,7 +13,8 @@ services:
     restart: unless-stopped
 
   # rotina automática: docker compose --profile rotina up -d
-  # a pasta ./rotina guarda concilia.toml, entrada/, saida/ e logs/ (crie com: concilia job init rotina/concilia.toml)
+  # a pasta ./rotina guarda a configuração, as entradas, os relatórios e o log
+  # (crie com: concilia job init rotina/concilia.toml)
   rotina:
     image: concilia:1.0.0
     profiles: ["rotina"]
@@ -21,7 +22,7 @@ services:
     volumes:
       - ./rotina:/dados
     env_file:
-      - path: .env          # CONCILIA_SMTP_SENHA, se o e-mail estiver ligado
+      - path: .env          # só com o e-mail ligado: CONCILIA_SMTP_SENHA=...
         required: false
     environment:
       TZ: America/Sao_Paulo
@@ -29,5 +30,5 @@ services:
     tmpfs:
       - /tmp
     healthcheck:
-      disable: true         # a rotina não tem porta; o log em ./rotina/logs mostra se está viva
+      disable: true         # a rotina não abre porta; o log em ./rotina/logs mostra se está rodando
     restart: unless-stopped

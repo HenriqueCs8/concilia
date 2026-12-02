@@ -1,8 +1,7 @@
-"""Agendador simples: roda a conciliação nos horários e dias da configuração.
+"""Agendador: roda a conciliação nos horários e dias da configuração.
 
-Funciona igual no Windows, no Linux e no Docker, sem depender do cron nem do
-Agendador de Tarefas. Para quem preferir esses, `concilia job run` faz uma
-rodada só e sai.
+Funciona igual no Windows, no Linux e no Docker. Quem preferir o cron ou o
+Agendador de Tarefas pode usar `concilia job run`, que faz uma rodada e sai.
 """
 
 from __future__ import annotations
@@ -61,7 +60,7 @@ def run_forever(
     while max_runs is None or runs < max_runs:
         target = next_run(current(), config.times, config.weekdays, config.timezone)
         log.info("próxima execução: %s", describe(target))
-        # dorme em pedaços de no máximo um minuto: se o PC hibernar ou o relógio mudar, recalcula
+        # dorme no máximo 1 minuto por vez: se o PC hibernar ou o relógio mudar, recalcula
         while (remaining := (target - current()).total_seconds()) > 0:
             sleep(min(remaining, 60))
         _safe(job, config)
@@ -73,5 +72,5 @@ def _safe(job: Callable[[JobConfig], JobOutcome], config: JobConfig) -> None:
     try:
         outcome = job(config)
         log.debug("rodada terminou: %s", outcome.status)
-    except Exception:  # run_job já trata os erros; isto é só uma rede de segurança
+    except Exception:  # o run_job já trata os erros; isto é só por garantia
         log.exception("a rodada falhou; o agendador continua")

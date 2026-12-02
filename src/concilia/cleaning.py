@@ -1,4 +1,4 @@
-"""Limpeza de valores, datas e descrições vindos de bancos e planilhas."""
+"""Limpeza de valores, datas e textos que vêm de bancos e planilhas."""
 
 from __future__ import annotations
 
@@ -14,10 +14,10 @@ _DATE_FORMATS = ("%d/%m/%Y", "%d/%m/%y", "%Y-%m-%d", "%d-%m-%Y", "%d.%m.%Y", "%Y
 
 
 def parse_amount(value: object) -> int:
-    """Converte um valor monetário em centavos (int).
+    """Converte um valor em dinheiro para centavos.
 
-    Aceita "1.234,56", "1,234.56", "R$ -50,00", "(1.234,56)", "120,00 D"
-    e números vindos do Excel. Débito vira negativo.
+    Aceita "1.234,56", "1,234.56", "R$ -50,00", "(1.234,56)", "120,00 D" e
+    números do Excel. Débito vira negativo.
     """
     if value is None or (isinstance(value, float) and pd.isna(value)):
         raise ValueError("valor vazio")
@@ -63,12 +63,12 @@ def _normalize_separators(text: str) -> str:
     if text.count(".") > 1:
         return text.replace(".", "")
     if "." in text and len(text.rsplit(".", 1)[1]) == 3:
-        return text.replace(".", "")  # 1.234 é mil e duzentos
+        return text.replace(".", "")  # 1.234 com três casas depois do ponto é milhar
     return text
 
 
 def parse_date(value: object) -> date:
-    """Converte datas de planilha, CSV ou OFX (AAAAMMDD...) em date."""
+    """Converte data de planilha, CSV ou OFX para `date`."""
     if value is None or (isinstance(value, float) and pd.isna(value)):
         raise ValueError("data vazia")
     if isinstance(value, pd.Timestamp):
@@ -91,7 +91,7 @@ def parse_date(value: object) -> date:
 
 
 def normalize_text(value: object) -> str:
-    """Maiúsculas, sem acento, só letras, números e espaço simples."""
+    """Maiúsculas, sem acento, só letras, números e um espaço entre palavras."""
     if value is None or (isinstance(value, float) and pd.isna(value)):
         return ""
     text = unicodedata.normalize("NFKD", str(value))
@@ -101,7 +101,7 @@ def normalize_text(value: object) -> str:
 
 
 def format_brl(cents: int) -> str:
-    """12345 -> 'R$ 123,45' (para mensagens no terminal)."""
+    """12345 vira 'R$ 123,45'."""
     sign = "-" if cents < 0 else ""
     reais, cent = divmod(abs(cents), 100)
     return f"{sign}R$ {reais:,}".replace(",", ".") + f",{cent:02d}"

@@ -1,11 +1,11 @@
-"""API HTTP: envie o extrato e a planilha, receba o relatório.
+"""API: recebe o extrato e a planilha e devolve o relatório.
 
-Rotas:
-    GET  /                 página para usar pelo navegador
-    GET  /health           verificação de saúde (Docker, balanceador)
-    POST /reconcile        devolve o relatório em Excel
-    POST /reconcile/json   devolve o mesmo resultado em JSON
-A documentação interativa fica em /docs.
+    GET  /                 página para usar no navegador
+    GET  /health           responde se a API está no ar
+    POST /reconcile        relatório em Excel
+    POST /reconcile/json   o mesmo resultado em JSON
+
+A documentação fica em /docs.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 _WEB = files("concilia") / "web"
 _ASSETS = {"app.css": "text/css; charset=utf-8", "app.js": "text/javascript; charset=utf-8"}
-# a página não carrega nada de fora; o /docs do FastAPI usa CDN e fica sem essa regra
+# a página só carrega arquivos daqui; o /docs fica de fora porque usa CDN
 _PAGE_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
              "img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 
@@ -48,7 +48,7 @@ app = FastAPI(
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
-    # recusa antes de receber o corpo: dois arquivos no limite mais uma folga para o formulário
+    # recusa envio grande antes de ler: dois arquivos no limite mais uma folga
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > 2 * MAX_UPLOAD_BYTES + 64 * 1024:
         return JSONResponse({"detail": f"Envio grande demais: cada arquivo pode ter até {MAX_UPLOAD_MB} MB."},
@@ -77,7 +77,7 @@ def asset(name: str) -> Response:
 
 @app.get("/health", tags=["status"])
 def health() -> dict[str, str]:
-    """Responde `ok` quando a API está de pé."""
+    """Responde `ok` se a API está no ar."""
     return {"status": "ok", "version": __version__}
 
 
@@ -107,7 +107,7 @@ async def reconcile_json(
     ledger: UploadFile = File(..., description="Planilha de lançamentos da empresa (Excel ou CSV)."),
     tolerance_days: int = Form(3, ge=0, le=15, description="Dias de diferença aceitos entre banco e empresa."),
 ) -> dict:
-    """Mesma conciliação, em JSON: datas em ISO (aaaa-mm-dd) e valores em centavos."""
+    """Mesmo resultado em JSON. Datas em aaaa-mm-dd e valores em centavos."""
     return to_dict(await _run(statement, ledger, tolerance_days))
 
 
@@ -125,7 +125,7 @@ async def _run(statement: UploadFile, ledger: UploadFile, tolerance_days: int) -
 
 
 async def _save(upload: UploadFile, stem: Path, allowed: set[str], label: str) -> Path:
-    """Grava o envio numa pasta temporária com nome fixo; do nome original só vale a extensão."""
+    """Salva o envio numa pasta temporária. Do nome original, só a extensão é usada."""
     suffix = PurePath(upload.filename or "").suffix.lower()
     if suffix not in allowed:
         kinds = ", ".join(sorted(s.lstrip(".").upper() for s in allowed))
@@ -142,7 +142,7 @@ async def _save(upload: UploadFile, stem: Path, allowed: set[str], label: str) -
 
 
 def _display_name(name: str | None) -> str:
-    """Nome que aparece no relatório: sem pastas, sem caracteres de controle, curto."""
-    base = re.split(r"[\\/]", name or "")[-1]  # o navegador pode mandar C:\fakepath\...
+    """Nome que aparece no relatório: sem pasta, sem caractere de controle e curto."""
+    base = re.split(r"[\\/]", name or "")[-1]  # alguns navegadores mandam C:\fakepath\arquivo
     clean = re.sub(r"[\x00-\x1f\x7f]", "", base)
     return clean[:120] or "arquivo"

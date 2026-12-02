@@ -1,4 +1,4 @@
-"""Servidor SMTP mínimo para os testes: aceita a mensagem e guarda em memória."""
+"""Servidor SMTP de mentira para os testes: aceita a mensagem e guarda na memória."""
 
 import socketserver
 import threading

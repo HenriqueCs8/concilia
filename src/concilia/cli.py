@@ -1,4 +1,4 @@
-"""Linha de comando: `concilia run` e `concilia sample`."""
+"""Comandos: run, sample, serve e job."""
 
 from __future__ import annotations
 
@@ -132,7 +132,7 @@ def job_init(
 
 @job_app.command("check")
 def job_check(config: Path = _CONFIG) -> None:
-    """Confere a configuração e mostra as próximas execuções, sem conciliar nada."""
+    """Confere a configuração e mostra as próximas execuções, sem conciliar."""
     from datetime import datetime
 
     from .job import latest_file
@@ -162,7 +162,7 @@ def job_run(
     force: bool = typer.Option(False, "--force", help="Concilia mesmo que os arquivos não tenham mudado."),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Log mais detalhado."),
 ) -> None:
-    """Faz uma rodada agora e sai (bom para o Agendador de Tarefas do Windows ou o cron)."""
+    """Faz uma rodada agora e sai. Serve para o Agendador de Tarefas do Windows ou o cron."""
     from .job import run_job
 
     outcome = run_job(_load(config, verbose), force=force)

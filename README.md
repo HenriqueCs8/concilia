@@ -195,7 +195,7 @@ concilia job init rotina/concilia.toml
 docker compose --profile rotina up -d
 ```
 
-Coloque os arquivos em `rotina/entrada/extrato` e `rotina/entrada/planilha`; os relatórios aparecem em `rotina/saida` e o log em `rotina/logs`. Se ligar o e-mail, copie `.env.example` para `.env` e coloque a senha lá.
+Coloque os arquivos em `rotina/entrada/extrato` e `rotina/entrada/planilha`; os relatórios aparecem em `rotina/saida` e o log em `rotina/logs`. Se ligar o e-mail, crie um arquivo `.env` na pasta do projeto com a linha `CONCILIA_SMTP_SENHA=sua senha de app`. Ele não vai para o Git.
 
 Sem o Compose:
 

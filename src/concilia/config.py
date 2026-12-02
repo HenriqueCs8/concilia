@@ -1,8 +1,8 @@
-"""Configuração da rotina automática, lida de um arquivo TOML.
+"""Configuração da rotina automática (arquivo TOML).
 
-As chaves do arquivo ficam em português porque é a pessoa do financeiro que
-edita esse arquivo. Caminhos relativos valem a partir da pasta do arquivo.
-A senha do e-mail nunca fica no arquivo: vem de uma variável de ambiente.
+As chaves estão em português porque quem edita o arquivo é o financeiro.
+Caminhos relativos partem da pasta do arquivo. A senha do e-mail vem de
+uma variável de ambiente, nunca do arquivo.
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ so_com_pendencias = true
 
 
 class ConfigError(ValueError):
-    """Problema no arquivo de configuração, com mensagem para quem vai corrigir."""
+    """Erro no arquivo de configuração. A mensagem diz o que corrigir."""
 
 
 @dataclass(frozen=True)
@@ -90,7 +90,7 @@ class JobConfig:
 
 
 def load_config(path: str | Path) -> JobConfig:
-    """Lê e valida o arquivo. Qualquer problema vira ConfigError em português."""
+    """Lê e valida o arquivo. Qualquer problema vira ConfigError."""
     path = Path(path).resolve()
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
