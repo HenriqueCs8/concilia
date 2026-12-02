@@ -1,0 +1,16 @@
+.git
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+data
+saida
+relatorio*.xlsx
+tests
+.env
+rotina
+entrada
+logs
+concilia.toml
+.env.*

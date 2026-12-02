@@ -1,0 +1,29 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# relatórios gerados localmente
+relatorio*.xlsx
+saida/
+
+.env
+.env.*
+!.env.example
+
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# rotina automática: configuração com e-mails, arquivos do financeiro e logs
+concilia.toml
+rotina/
+entrada/
+logs/

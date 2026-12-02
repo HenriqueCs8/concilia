@@ -1,0 +1,65 @@
+name: testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Python ${{ matrix.python }} no ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Instala
+        run: python -m pip install -e ".[dev]" ruff
+      - name: Lint
+        run: ruff check src tests
+      - name: Testes
+        run: pytest
+
+  docker:
+    name: Imagem Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Constrói a imagem
+        run: docker build -t concilia:ci .
+      - name: Sobe e espera ficar saudável
+        run: |
+          docker run -d --name concilia -p 8000:8000 concilia:ci
+          for i in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' concilia)
+            [ "$status" = healthy ] && break
+            sleep 2
+          done
+          docker inspect --format '{{.State.Health.Status}}' concilia | grep -qx healthy
+      - name: Concilia pela API
+        run: |
+          docker exec concilia concilia sample --out-dir /tmp/exemplo
+          docker cp concilia:/tmp/exemplo ./exemplo
+          curl -fsS -F statement=@exemplo/extrato.ofx -F ledger=@exemplo/lancamentos.xlsx \
+            -o relatorio.xlsx http://127.0.0.1:8000/reconcile
+          file relatorio.xlsx | grep -q "Microsoft Excel"
+          curl -fsS -F statement=@exemplo/extrato.csv -F ledger=@exemplo/lancamentos.xlsx \
+            http://127.0.0.1:8000/reconcile/json | python3 -c "import json,sys; assert json.load(sys.stdin)['pending'] == 6"
+      - name: Roda a rotina uma vez
+        run: |
+          docker exec concilia sh -c 'cd /tmp && concilia job init r/concilia.toml \
+            && cp exemplo/extrato.ofx r/entrada/extrato/ && cp exemplo/lancamentos.xlsx r/entrada/planilha/ \
+            && concilia job run -c r/concilia.toml && ls r/saida/conciliacao-*.xlsx'
+      - name: Log do container
+        if: always()
+        run: docker logs concilia

@@ -1,0 +1,33 @@
+services:
+  # página e API: docker compose up
+  concilia:
+    build: .
+    image: concilia:1.0.0
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      CONCILIA_MAX_UPLOAD_MB: "10"
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+
+  # rotina automática: docker compose --profile rotina up -d
+  # a pasta ./rotina guarda concilia.toml, entrada/, saida/ e logs/ (crie com: concilia job init rotina/concilia.toml)
+  rotina:
+    image: concilia:1.0.0
+    profiles: ["rotina"]
+    command: ["concilia", "job", "schedule", "--config", "/dados/concilia.toml"]
+    volumes:
+      - ./rotina:/dados
+    env_file:
+      - path: .env          # CONCILIA_SMTP_SENHA, se o e-mail estiver ligado
+        required: false
+    environment:
+      TZ: America/Sao_Paulo
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      disable: true         # a rotina não tem porta; o log em ./rotina/logs mostra se está viva
+    restart: unless-stopped

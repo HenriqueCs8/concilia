@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Concilia</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Concilia</h1>
+      <p>Envie o extrato do banco e a planilha da empresa. O que bate é conciliado e o resto aparece aqui para revisar.</p>
+    </header>
+
+    <form id="form" novalidate>
+      <label class="arquivo">
+        <span class="rotulo">Extrato do banco</span>
+        <span class="dica">OFX, CSV ou Excel</span>
+        <input type="file" name="statement" accept=".ofx,.csv,.txt,.xlsx,.xlsm,.xls" required>
+      </label>
+      <label class="arquivo">
+        <span class="rotulo">Planilha da empresa</span>
+        <span class="dica">Excel ou CSV</span>
+        <input type="file" name="ledger" accept=".csv,.txt,.xlsx,.xlsm,.xls" required>
+      </label>
+      <label class="tolerancia">
+        <span class="rotulo">Dias de tolerância</span>
+        <input type="number" name="tolerance_days" value="3" min="0" max="15" inputmode="numeric">
+      </label>
+      <button type="submit" id="conciliar">Conciliar</button>
+    </form>
+
+    <p id="aviso" role="alert" hidden></p>
+
+    <section id="resultado" hidden aria-live="polite">
+      <div class="cabeca">
+        <h2 id="titulo-resultado">Resultado</h2>
+        <button type="button" id="baixar">Baixar relatório em Excel</button>
+      </div>
+      <table id="resumo">
+        <thead><tr><th scope="col">Situação</th><th scope="col">Quantidade</th><th scope="col">Valor líquido</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="pendencias"></div>
+      <ul id="ignoradas"></ul>
+    </section>
+  </main>
+  <footer>Concilia {{version}} · <a href="/docs">documentação da API</a></footer>
+</body>
+</html>
